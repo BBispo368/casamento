@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#2B4C5E">
+    <title>Álbum dos convidados - Breno & Livia</title>
+    <meta property="og:title" content="Álbum dos convidados - Breno & Livia 📸">
+    <meta property="og:description" content="Compartilhe as fotos que você tirou no nosso casamento!">
+    <meta property="og:image" content="https://bbispo368.github.io/casamento/images/casal/capela.jpeg">
+    <link rel="icon" type="image/png" href="images/favicon.png">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="album-page">
+    <header class="album-header">
+        <img src="images/logo-bl.svg" alt="Breno & Livia" class="album-logo" width="48" height="56">
+        <h1>Álbum dos convidados</h1>
+        <p>Breno & Livia · 06.03.2027</p>
+    </header>
+
+    <main class="album-main">
+        <section class="album-upload-card">
+            <p class="album-intro">Você também é fotógrafo hoje! 📸<br>Envie as fotos que tirou e veja as de todo mundo.</p>
+            <div class="album-actions">
+                <label class="checkout-btn album-btn">
+                    <input type="file" id="input-galeria" accept="image/*" multiple hidden>
+                    🖼️ Enviar fotos da galeria
+                </label>
+                <label class="btn-more album-btn">
+                    <input type="file" id="input-camera" accept="image/*" capture="environment" hidden>
+                    📷 Tirar uma foto agora
+                </label>
+            </div>
+            <p class="album-nome" id="album-nome" hidden></p>
+            <p class="rsvp-erro" id="album-erro" role="alert" hidden></p>
+            <ul class="upload-queue" id="upload-queue" aria-live="polite"></ul>
+        </section>
+
+        <section class="album-gallery">
+            <div class="album-gallery-head">
+                <h2><span id="album-total">0</span> fotos</h2>
+                <div class="gift-categories" role="tablist" aria-label="Filtrar fotos">
+                    <button type="button" class="chip active" data-aba="todas" role="tab" aria-selected="true">Todas</button>
+                    <button type="button" class="chip" data-aba="minhas" role="tab" aria-selected="false">Minhas fotos</button>
+                </div>
+            </div>
+            <div class="album-grid" id="album-grid"></div>
+            <p class="gift-empty" id="album-vazio" hidden>Ainda não há fotos por aqui. Seja o primeiro! 🎉</p>
+            <button type="button" id="album-mais" class="btn-more" hidden>Ver mais fotos</button>
+        </section>
+    </main>
+
+    <!-- Pergunta o nome uma única vez -->
+    <div class="pix-modal" id="modal-nome" role="dialog" aria-modal="true" aria-labelledby="modal-nome-titulo" hidden>
+        <form class="pix-content" id="form-nome">
+            <h3 id="modal-nome-titulo">Quem está enviando?</h3>
+            <p>Seu nome aparece junto das fotos para os noivos saberem quem registrou cada momento.</p>
+            <label class="visually-hidden" for="nome-convidado">Seu nome</label>
+            <input type="text" id="nome-convidado" class="form-input" maxlength="40" autocomplete="name" placeholder="Seu nome" required>
+            <button type="submit" class="checkout-btn">Continuar</button>
+        </form>
+    </div>
+
+    <!-- Visualização em tela cheia -->
+    <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Foto ampliada" hidden>
+        <button type="button" class="lightbox-btn lightbox-fechar" id="lb-fechar" aria-label="Fechar">&times;</button>
+        <button type="button" class="lightbox-btn lightbox-ant" id="lb-ant" aria-label="Foto anterior">‹</button>
+        <img id="lb-img" alt="">
+        <button type="button" class="lightbox-btn lightbox-prox" id="lb-prox" aria-label="Próxima foto">›</button>
+        <div class="lightbox-info">
+            <span id="lb-autor"></span>
+            <a id="lb-baixar" class="btn-link" download>⬇️ Baixar</a>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="cloudinary-config.js"></script>
+    <script src="fotos.js"></script>
+</body>
+</html>
