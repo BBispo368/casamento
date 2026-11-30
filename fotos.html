@@ -31,10 +31,9 @@
                     <input type="file" id="input-galeria" accept="image/*" multiple hidden>
                     🖼️ Enviar fotos da galeria
                 </label>
-                <label class="btn-more album-btn">
-                    <input type="file" id="input-camera" accept="image/*" capture="environment" hidden>
-                    📷 Tirar uma foto agora
-                </label>
+                <button type="button" id="abrir-camera" class="btn-more album-btn">📷 Tirar fotos agora</button>
+                <!-- Reserva para aparelhos que não permitem a câmera dentro do site -->
+                <input type="file" id="input-camera" accept="image/*" capture="environment" hidden>
             </div>
             <p class="album-nome" id="album-nome" hidden></p>
             <p class="rsvp-erro" id="album-erro" role="alert" hidden></p>
@@ -75,6 +74,21 @@
         <div class="lightbox-info">
             <span id="lb-autor"></span>
             <a id="lb-baixar" class="btn-link" download>⬇️ Baixar</a>
+        </div>
+    </div>
+
+    <!-- Câmera dentro da página (evita o Android fechar o navegador ao abrir o app da câmera) -->
+    <div class="camera" id="camera" role="dialog" aria-modal="true" aria-label="Câmera" hidden>
+        <video id="camera-video" playsinline muted autoplay></video>
+        <div class="camera-flash" id="camera-flash"></div>
+        <div class="camera-topo">
+            <button type="button" class="lightbox-btn" id="camera-fechar" aria-label="Fechar câmera">&times;</button>
+            <span class="camera-contador" id="camera-contador" hidden></span>
+        </div>
+        <div class="camera-controles">
+            <span class="camera-espaco"></span>
+            <button type="button" class="camera-disparo" id="camera-disparo" aria-label="Tirar foto"></button>
+            <button type="button" class="lightbox-btn camera-virar" id="camera-virar" aria-label="Trocar câmera">⟲</button>
         </div>
     </div>
 

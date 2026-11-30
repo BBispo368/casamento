@@ -90,6 +90,93 @@
     $('input-galeria').addEventListener('change', e => aoEscolher(e.target));
     $('input-camera').addEventListener('change', e => aoEscolher(e.target));
 
+    // --- Câmera dentro da página ---
+    // Abrir o app da câmera (input com "capture") faz o Android fechar o navegador por falta de memória
+    // em muitos aparelhos. Aqui a câmera roda dentro do próprio site e a pessoa pode tirar várias fotos.
+    const suportaCamera = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    let usarCameraNativa = !suportaCamera;
+    let stream = null;
+    let modoCamera = 'environment';
+    let fotosTiradas = 0;
+
+    $('abrir-camera').addEventListener('click', () => {
+        if (!configurado) return erro('O álbum ainda não está pronto. Tente novamente mais tarde.');
+        if (usarCameraNativa) return $('input-camera').click();
+        if (!nome) return pedirNome(abrirCamera);
+        abrirCamera();
+    });
+
+    async function ligarStream() {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        stream = await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: { ideal: modoCamera }, width: { ideal: 2560 }, height: { ideal: 1440 } }
+        });
+        const video = $('camera-video');
+        video.srcObject = stream;
+        video.classList.toggle('espelhado', modoCamera === 'user');
+        await video.play().catch(() => {});
+    }
+
+    async function abrirCamera() {
+        erro('');
+        fotosTiradas = 0;
+        $('camera-contador').hidden = true;
+        $('camera').hidden = false;
+        document.body.classList.add('no-scroll');
+        try {
+            await ligarStream();
+        } catch (e) {
+            console.error('Câmera indisponível:', e);
+            fecharCamera();
+            usarCameraNativa = true;
+            erro(e && e.name === 'NotAllowedError'
+                ? 'Para tirar fotos aqui, permita o uso da câmera. Ou toque em "Tirar fotos agora" de novo para usar a câmera do celular.'
+                : 'Não foi possível abrir a câmera aqui. Toque em "Tirar fotos agora" de novo para usar a câmera do celular.');
+        }
+    }
+
+    function fecharCamera() {
+        if (stream) stream.getTracks().forEach(t => t.stop());
+        stream = null;
+        $('camera-video').srcObject = null;
+        $('camera').hidden = true;
+        document.body.classList.remove('no-scroll');
+        if (fotosTiradas) aviso(`${fotosTiradas} foto${fotosTiradas > 1 ? 's' : ''} enviada${fotosTiradas > 1 ? 's' : ''} para o álbum! 💙`);
+    }
+
+    function tirarFoto() {
+        const video = $('camera-video');
+        if (!stream || !video.videoWidth) return;
+        const escala = Math.min(1, MAX_LADO / Math.max(video.videoWidth, video.videoHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(video.videoWidth * escala);
+        canvas.height = Math.round(video.videoHeight * escala);
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        const flash = $('camera-flash');
+        flash.classList.remove('ativo');
+        void flash.offsetWidth;
+        flash.classList.add('ativo');
+        if (navigator.vibrate) navigator.vibrate(30);
+        canvas.toBlob(blob => {
+            if (!blob) return;
+            const carimbo = new Date().toISOString().replace(/[:.]/g, '-');
+            enfileirar([new File([blob], `foto-${carimbo}.jpg`, { type: 'image/jpeg' })]);
+            fotosTiradas++;
+            $('camera-contador').hidden = false;
+            $('camera-contador').textContent = `${fotosTiradas} enviada${fotosTiradas > 1 ? 's' : ''}`;
+        }, 'image/jpeg', 0.9);
+    }
+
+    $('camera-disparo').addEventListener('click', tirarFoto);
+    $('camera-fechar').addEventListener('click', fecharCamera);
+    $('camera-virar').addEventListener('click', async () => {
+        modoCamera = modoCamera === 'environment' ? 'user' : 'environment';
+        try { await ligarStream(); } catch (e) { console.error(e); }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('camera').hidden) fecharCamera(); });
+    window.addEventListener('pagehide', () => { if (stream) stream.getTracks().forEach(t => t.stop()); });
+
     // --- Compressão no aparelho ---
     async function comprimir(arquivo) {
         if (!/^image\/(jpeg|png|webp)$/i.test(arquivo.type) && !/\.(jpe?g|png|webp)$/i.test(arquivo.name)) return arquivo;
@@ -109,6 +196,14 @@
         }
     }
 
+    // Processa uma foto por vez para não estourar a memória de celulares mais simples
+    let cadeiaCompressao = Promise.resolve();
+    function comprimirEmFila(arquivo) {
+        const resultado = cadeiaCompressao.then(() => comprimir(arquivo));
+        cadeiaCompressao = resultado.catch(() => {});
+        return resultado;
+    }
+
     // --- Fila de envio ---
     const fila = [];
     let ativos = 0;
@@ -120,13 +215,6 @@
             item.className = 'upload-item';
             item.innerHTML = `<div class="upload-thumb"></div><div class="upload-info"><span class="upload-nome"></span><div class="upload-bar"><span></span></div></div><span class="upload-status">Na fila</span>`;
             item.querySelector('.upload-nome').textContent = arquivo.name || 'foto';
-            if (arquivo.type.startsWith('image/')) {
-                const img = document.createElement('img');
-                img.alt = '';
-                img.src = URL.createObjectURL(arquivo);
-                img.onload = () => URL.revokeObjectURL(img.src);
-                item.querySelector('.upload-thumb').appendChild(img);
-            }
             $('upload-queue').prepend(item);
             fila.push({ arquivo, item });
         });
@@ -151,8 +239,17 @@
             return status(item, 'Não é foto', 'erro');
         }
         status(item, 'Preparando...');
-        const pronto = await comprimir(arquivo);
+        const pronto = await comprimirEmFila(arquivo);
         if (pronto.size > MAX_BYTES) return status(item, 'Muito grande', 'erro');
+        if (pronto.size <= 4 * 1024 * 1024 && /^image\/(jpeg|png|webp)$/.test(pronto.type)) {
+            const img = document.createElement('img');
+            img.alt = '';
+            img.src = URL.createObjectURL(pronto);
+            img.onload = () => URL.revokeObjectURL(img.src);
+            item.querySelector('.upload-thumb').replaceChildren(img);
+        } else {
+            item.querySelector('.upload-thumb').textContent = '📷';
+        }
 
         const dados = new FormData();
         dados.append('file', pronto);
