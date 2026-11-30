@@ -3,7 +3,7 @@
 // uploadPreset: nome do "upload preset" do tipo Unsigned criado em Settings → Upload.
 // Estes valores são públicos por natureza.
 window.CLOUDINARY_CONFIG = {
-    cloudName: "COLE_AQUI",
+    cloudName: "gujn3ari",
     uploadPreset: "casamento_convidados",
     tag: "casamento"
 };
